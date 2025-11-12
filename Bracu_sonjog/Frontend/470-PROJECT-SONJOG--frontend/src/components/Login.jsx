@@ -1,0 +1,102 @@
+import { useState } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
+import { useDispatch } from 'react-redux';
+import { setAuthUser } from '../redux/authSlice';
+import axios from 'axios';
+import { toast } from 'sonner';
+
+const API_URL = 'http://localhost:8000/api/v1/user';
+
+export default function Login() {
+  const navigate = useNavigate();
+  const dispatch = useDispatch();
+  const [loading, setLoading] = useState(false);
+  const [input, setInput] = useState({
+    email: '',
+    password: '',
+  });
+
+  const changeEventHandler = (e) => {
+    setInput({ ...input, [e.target.name]: e.target.value });
+  };
+
+  const loginHandler = async (e) => {
+    e.preventDefault();
+    try {
+      setLoading(true);
+      const res = await axios.post(`${API_URL}/login`, input, {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        withCredentials: true,
+      });
+
+      if (res.data.success) {
+        dispatch(setAuthUser(res.data.user));
+        navigate('/');
+        toast.success(res.data.message);
+      }
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Login failed');
+      console.log(error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="flex h-screen bg-black text-white">
+      {/* Left side - Form */}
+      <div className="flex-1 flex items-center justify-center">
+        <div className="w-full max-w-md px-8">
+          <h1 className="text-3xl font-bold mb-8 text-center">Sonjog</h1>
+          
+          <form onSubmit={loginHandler} className="space-y-4">
+            <input
+              type="email"
+              name="email"
+              placeholder="Email"
+              value={input.email}
+              onChange={changeEventHandler}
+              className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded text-white placeholder-gray-500 focus:outline-none focus:border-white"
+              disabled={loading}
+            />
+            
+            <input
+              type="password"
+              name="password"
+              placeholder="Password"
+              value={input.password}
+              onChange={changeEventHandler}
+              className="w-full px-4 py-2 bg-gray-900 border border-gray-700 rounded text-white placeholder-gray-500 focus:outline-none focus:border-white"
+              disabled={loading}
+            />
+
+            <button
+              type="submit"
+              className="w-full py-2 bg-blue-600 hover:bg-blue-700 rounded font-semibold disabled:opacity-50"
+              disabled={loading}
+            >
+              {loading ? 'Logging in...' : 'Login'}
+            </button>
+          </form>
+
+          <div className="mt-6 text-center text-sm">
+            Don't have an account?{' '}
+            <Link to="/signup" className="text-blue-400 hover:text-blue-300">
+              Sign up
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Right side - Image/Branding */}
+      <div className="flex-1 hidden lg:flex items-center justify-center bg-gradient-to-br from-purple-900 to-black">
+        <div className="text-center">
+          <h2 className="text-4xl font-bold mb-4">Welcome to Sonjog</h2>
+          <p className="text-gray-400">Connect, Share, and Engage</p>
+        </div>
+      </div>
+    </div>
+  );
+}
